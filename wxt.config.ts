@@ -5,6 +5,9 @@ import svgr from 'vite-plugin-svgr';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
+  manifest: {
+    permissions: ['storage'],
+  },
   vite: () => ({
     plugins: [
       svgr({

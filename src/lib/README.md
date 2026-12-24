@@ -1,0 +1,1 @@
+Code in lib/ may never import from the rest of the app, but it can import third-party packages, the framework, and other lib/ modules, following a set direction.

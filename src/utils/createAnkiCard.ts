@@ -1,16 +1,14 @@
-
 const DEFAULT_DECK_NAME = "Korean::Brock";
 const DEFAULT_MODEL_NAME = "Korean Vocab";
 
-
-export interface NoteInfo {
+export interface NoteInfoInput {
   deckName?: string;
   modelName?: string;
   fields: object;
 }
 
 
-const createAnkiConnectPayload = (noteInfo: NoteInfo) => ({
+const createAnkiConnectPayload = (noteInfo: NoteInfoInput) => ({
   action: "addNote",
   version: 6,
   params: {
@@ -26,7 +24,7 @@ const createAnkiConnectPayload = (noteInfo: NoteInfo) => ({
   },
 });
 
-export const createAnkiNote = async (noteInfo: NoteInfo) => {
+export const createAnkiNote = async (noteInfo: NoteInfoInput) => {
   const response = await fetch("http://127.0.0.1:8765", {
     method: "POST",
     body: JSON.stringify(createAnkiConnectPayload(noteInfo)),

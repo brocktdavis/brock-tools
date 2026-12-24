@@ -6,7 +6,7 @@ import { Content } from "./Main";
 const WORD_SPAN_SELECTOR = "span.u_word_dic";
 
 export default defineContentScript({
-  matches: ['*://korean.dict.naver.com/*'],
+  matches: ['https://korean.dict.naver.com/*'],
   cssInjectionMode: "ui",
   async main(ctx) {
 
