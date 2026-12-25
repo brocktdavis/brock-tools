@@ -1,5 +1,9 @@
 import { type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse } from "./types";
 
+if (import.meta.env.DEV) {
+  Object.assign(globalThis, { anki: { call, searchAll } });
+}
+
 const endpoint = "http://127.0.0.1:8765/api/v1";
 const apiKey: string | null = null; // Set to the configured apiKey, if enabled.
 let nextId = 1;
@@ -8,9 +12,7 @@ let nextId = 1;
 // profiles.list, collection.get, decks.get, notes.create
 // media.store, media.get, application.navigate
 
-// await call("decks.get", { deck: { id: "1767843255505" } })
-
-export async function call<T>(method: string, params: object = {}): Promise<T> {
+async function call<T>(method: string, params: object = {}): Promise<T> {
   const id = nextId++;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey !== null) {
@@ -28,7 +30,7 @@ export async function call<T>(method: string, params: object = {}): Promise<T> {
   return reply.result;
 }
 
-export async function searchAll(method: "notes.search" | "cards.search", query: string) {
+async function searchAll(method: "notes.search" | "cards.search", query: string) {
   const ids: string[] = [];
   let cursor: string | undefined;
 
@@ -52,3 +54,11 @@ export async function getNoteTypes() {
 
 export const searchNotes = (query: string) => searchAll("notes.search", query);
 export const searchCards = (query: string) => searchAll("cards.search", query);
+
+export async function createCard(noteTypeId: string, deckId: string, fields: Record<string, string | null>) {
+  return await call("notes.create", {
+    noteType: { id: noteTypeId },
+    deck: { id: deckId },
+    fields,
+  });
+}

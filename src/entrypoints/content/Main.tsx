@@ -1,14 +1,16 @@
 import { useState, type MouseEvent } from "react";
 
 import { downloadAudioBlob, downloadAudioToBlob } from "@/utils/audioDownload";
-import { createAnkiNote } from "@/utils/createAnkiCard";
 
 import DownloadIcon from "@/assets/download.svg?react";
 import { Menu } from "@/components/Menu";
+import { createCard } from "@/lib/anki/api";
+import { preferences } from "@/lib/store/preferences";
 
 const WORD_SPAN_SELECTOR = "span.u_word_dic";
 
 export const Content = () => {
+  const ankiPreferences = useStoredItem(preferences);
 
   const downloadAudio = async () => {
     const wordSpan = document.querySelector<HTMLElement>(WORD_SPAN_SELECTOR);
@@ -45,7 +47,12 @@ export const Content = () => {
       "Reference Link": window.location.href,
     };
 
-    createAnkiNote({ fields });
+    if (!ankiPreferences?.defaultNoteTypeId || !ankiPreferences.defaultDeckId) {
+      console.log('No deck or no note type!');
+      return;
+    }
+
+    createCard(ankiPreferences?.defaultNoteTypeId, ankiPreferences?.defaultDeckId, fields);
   };
 
   const onClickDownload = async (e: MouseEvent) => {
