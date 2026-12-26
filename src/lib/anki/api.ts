@@ -55,7 +55,7 @@ export async function getNoteTypes() {
 export const searchNotes = (query: string) => searchAll("notes.search", query);
 export const searchCards = (query: string) => searchAll("cards.search", query);
 
-export async function createCard(noteTypeId: string, deckId: string, fields: Record<string, string | null>) {
+export async function createNote(noteTypeId: string, deckId: string, fields: Record<string, string | null>) {
   return await call("notes.create", {
     noteType: { id: noteTypeId },
     deck: { id: deckId },

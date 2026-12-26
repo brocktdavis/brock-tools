@@ -4,7 +4,7 @@ import { downloadAudioBlob, downloadAudioToBlob } from "@/utils/audioDownload";
 
 import DownloadIcon from "@/assets/download.svg?react";
 import { Menu } from "@/components/Menu";
-import { createCard } from "@/lib/anki/api";
+import { createNote } from "@/lib/anki/api";
 import { preferences } from "@/lib/store/preferences";
 
 const WORD_SPAN_SELECTOR = "span.u_word_dic";
@@ -52,7 +52,7 @@ export const Content = () => {
       return;
     }
 
-    createCard(ankiPreferences?.defaultNoteTypeId, ankiPreferences?.defaultDeckId, fields);
+    createNote(ankiPreferences?.defaultNoteTypeId, ankiPreferences?.defaultDeckId, fields);
   };
 
   const onClickDownload = async (e: MouseEvent) => {

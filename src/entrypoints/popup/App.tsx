@@ -1,10 +1,12 @@
 import './App.css';
 import { useStoredItem } from '@/hooks/useStoredItem';
-import { cachedDecks, cachedNoteTypes } from '@/lib/store/preferences';
+import { cachedDecks, cachedNoteTypes } from '@/lib/store/ankiCache';
+import { preferences as preferenceStore } from '@/lib/store/preferences';
 
 function App() {
   const decks = useStoredItem(cachedDecks);
   const noteTypes = useStoredItem(cachedNoteTypes);
+  const preferences = useStoredItem(preferenceStore);
 
   return (
     <>
@@ -13,6 +15,11 @@ function App() {
         <p>
           Welcome to Brock Tools
         </p>
+        <p>Prefs:</p>
+        <ul>
+          <li>Default Deck id: {preferences?.defaultDeckId}</li>
+          <li>Default Note Type id: {preferences?.defaultNoteTypeId}</li>
+        </ul>
         <p>Decks:</p>
         <ul>
           {decks?.map((deck) => (
