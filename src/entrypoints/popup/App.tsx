@@ -1,7 +1,7 @@
 import './App.css';
 import { useStoredItem } from '@/hooks/useStoredItem';
-import { cachedDecks, cachedNoteTypes } from '@/lib/store/ankiCache';
-import { preferences as preferenceStore } from '@/lib/store/preferences';
+import { cachedDecks, cachedNoteTypes } from '@/lib/storage/ankiCache';
+import { preferences as preferenceStore } from '@/lib/storage/preferences';
 
 function App() {
   const decks = useStoredItem(cachedDecks);

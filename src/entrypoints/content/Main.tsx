@@ -5,7 +5,7 @@ import { downloadAudioBlob, downloadAudioToBlob } from "@/utils/audioDownload";
 import DownloadIcon from "@/assets/download.svg?react";
 import { Menu } from "@/components/Menu";
 import { createNote } from "@/lib/anki/api";
-import { preferences } from "@/lib/store/preferences";
+import { preferences } from "@/lib/storage/preferences";
 
 const WORD_SPAN_SELECTOR = "span.u_word_dic";
 

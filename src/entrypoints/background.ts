@@ -1,5 +1,15 @@
-import { getDecks, getNoteTypes } from "@/lib/anki/api";
-import { cachedDecks, cachedNoteTypes } from "@/lib/store/preferences";
+import { createNote, getDecks, getNoteTypes } from "@/lib/anki/api";
+import { onMessage } from "@/lib/messaging";
+import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
+
+/** Fetches everything before writing, so a failure leaves the existing cache as is. */
+const refreshAnkiCache = async () => {
+  const [ decks, noteTypes ] = await Promise.all([getDecks(), getNoteTypes()]);
+  await Promise.all([
+    cachedDecks.setValue(decks),
+    cachedNoteTypes.setValue(noteTypes),
+  ]);
+};
 
 export default defineBackground(() => {
   console.log('Hello background!', { id: browser.runtime.id });
@@ -7,6 +17,12 @@ export default defineBackground(() => {
     const modules = import.meta.glob("../{lib,utils}/**/*.ts", { eager: true });
     Object.assign(globalThis, { src: Object.assign({}, ...Object.values(modules)) });
   }
-  getDecks().then((decks) => cachedDecks.setValue(decks));
-  getNoteTypes().then((noteTypes) => cachedNoteTypes.setValue(noteTypes));
+
+  // Register synchronously so a message that wakes the service worker isn't missed
+  onMessage("refreshAnkiCache", () => refreshAnkiCache());
+  onMessage("createNote", ({ data }) => createNote(data.noteTypeId, data.deckId, data.fields));
+
+  refreshAnkiCache().catch((error) => {
+    console.warn("Could not refresh decks and note types from Anki; keeping the cached ones.", error);
+  });
 });
