@@ -1,8 +1,5 @@
+import { AnkiError } from "./errors";
 import { type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse } from "./types";
-
-if (import.meta.env.DEV) {
-  Object.assign(globalThis, { anki: { call, searchAll } });
-}
 
 const endpoint = "http://127.0.0.1:8765/api/v1";
 const apiKey: string | null = null; // Set to the configured apiKey, if enabled.
@@ -12,7 +9,7 @@ let nextId = 1;
 // profiles.list, collection.get, decks.get, notes.create
 // media.store, media.get, application.navigate
 
-async function call<T>(method: string, params: object = {}): Promise<T> {
+export async function call<T>(method: string, params: object = {}): Promise<T> {
   const id = nextId++;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey !== null) {
@@ -22,15 +19,19 @@ async function call<T>(method: string, params: object = {}): Promise<T> {
     method: "POST",
     headers,
     body: JSON.stringify({jsonrpc: "2.0", id, method, params}),
+  }).catch((cause) => {
+    throw new AnkiError("unreachable", "Could not connect to Anki", { cause });
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const reply = await response.json();
-  if (reply.id !== id) throw new Error("Unexpected response ID");
-  if (reply.error) throw Object.assign(new Error(reply.error.message), {rpc: reply.error});
+  if (!response.ok) throw new AnkiError("unexpected", `HTTP ${response.status}`);
+  const reply = await response.json().catch((cause) => {
+    throw new AnkiError("unexpected", "Response was not valid JSON", { cause });
+  });
+  if (reply.id !== id) throw new AnkiError("unexpected", "Unexpected response ID");
+  if (reply.error) throw new AnkiError("rejected", reply.error.message, { rpc: reply.error });
   return reply.result;
 }
 
-async function searchAll(method: "notes.search" | "cards.search", query: string) {
+export async function searchAll(method: "notes.search" | "cards.search", query: string) {
   const ids: string[] = [];
   let cursor: string | undefined;
 

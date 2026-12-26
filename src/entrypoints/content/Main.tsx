@@ -4,7 +4,8 @@ import { downloadAudioBlob, downloadAudioToBlob } from "@/utils/audioDownload";
 
 import DownloadIcon from "@/assets/download.svg?react";
 import { Menu } from "@/components/Menu";
-import { createNote } from "@/lib/anki/api";
+import { isAnkiError } from "@/lib/anki/errors";
+import { sendMessage } from "@/lib/messaging";
 import { preferences } from "@/lib/storage/preferences";
 
 const WORD_SPAN_SELECTOR = "span.u_word_dic";
@@ -52,7 +53,22 @@ export const Content = () => {
       return;
     }
 
-    createNote(ankiPreferences?.defaultNoteTypeId, ankiPreferences?.defaultDeckId, fields);
+    try {
+      await sendMessage("createNote", {
+        noteTypeId: ankiPreferences.defaultNoteTypeId,
+        deckId: ankiPreferences.defaultDeckId,
+        fields,
+      });
+    } catch (error) {
+      // TODO: show these in the export dialog
+      if (isAnkiError(error) && error.kind === "unreachable") {
+        console.error("Could not connect to Anki. Is it running?", error);
+      } else if (isAnkiError(error) && error.kind === "rejected") {
+        console.error(`Anki rejected the note: ${error.message}`, error);
+      } else {
+        console.error("Could not create the note.", error);
+      }
+    }
   };
 
   const onClickDownload = async (e: MouseEvent) => {
