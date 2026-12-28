@@ -2,8 +2,7 @@ import { createRoot } from "react-dom/client";
 
 import './style.css';
 import { Content } from "./Main";
-
-const WORD_SPAN_SELECTOR = "span.u_word_dic";
+import { WORD_SPAN_SELECTOR } from "./naver";
 
 export default defineContentScript({
   matches: ['https://korean.dict.naver.com/*'],
@@ -15,6 +14,7 @@ export default defineContentScript({
       position: "inline",
       anchor: WORD_SPAN_SELECTOR,
       append: "after", // render as the next sibling of the site's button
+      isolateEvents: true, // keep typing in the dialog from triggering the site's shortcuts
       onMount(container, _shadow, shadowHost) {
         const parent = shadowHost.parentElement;
         if (parent) {

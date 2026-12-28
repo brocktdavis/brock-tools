@@ -1,0 +1,55 @@
+.export-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.export-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.export-form select {
+  /* Makes the arrow respect padding. Browsers without support keep their native select. */
+  appearance: base-select;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 0.375rem;
+}
+
+.export-entry {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.export-entry dt {
+  opacity: 0.7;
+}
+
+.export-entry dd {
+  margin: 0;
+}
+
+.export-message {
+  margin: 0;
+}
+
+.export-error {
+  color: light-dark(#b3261e, #ff9b93);
+}
+
+.export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.export-actions button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
