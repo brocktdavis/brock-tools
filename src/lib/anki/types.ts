@@ -4,9 +4,15 @@ export interface AnkiDeck {
   // Anki also sends kind and presetId
 }
 
+/** From noteTypes.list */
 export interface AnkiNoteType {
   id: string;
   name: string;
+}
+
+/** From noteTypes.get */
+export interface AnkiNoteTypeDetails extends AnkiNoteType {
+  fields: { name: string }[];
 }
 
 export interface AnkiSearchNoteResponse {

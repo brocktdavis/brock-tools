@@ -1,4 +1,5 @@
 import { defineExtensionMessaging } from "@webext-core/messaging";
+import type { AnkiNoteTypeDetails } from "./anki/types";
 
 export interface CreateNoteRequest {
   noteTypeId: string;
@@ -10,6 +11,7 @@ export interface CreateNoteRequest {
 interface ProtocolMap {
   /** Reloads the cached decks and note types from Anki. Rejects if Anki can't be reached. */
   refreshAnkiCache(): void;
+  getNoteType(noteTypeId: string): AnkiNoteTypeDetails;
   createNote(request: CreateNoteRequest): unknown;
 }
 
