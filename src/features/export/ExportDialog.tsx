@@ -4,11 +4,11 @@ import { Dialog } from "@/components/Dialog";
 import { useStoredItem } from "@/hooks/useStoredItem";
 import { isAnkiError } from "@/lib/anki/errors";
 import { sendMessage } from "@/lib/messaging";
+import type { WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import { preferences as preferenceStore } from "@/lib/storage/preferences";
 
 import { buildNoteFields } from "./noteFields";
-import type { WordEntry } from "./types";
 
 import "./ExportDialog.css";
 

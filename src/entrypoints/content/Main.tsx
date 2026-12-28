@@ -2,9 +2,7 @@ import { useState, type MouseEvent } from "react";
 
 import DownloadIcon from "@/assets/download.svg?react";
 import { ExportDialog } from "@/features/export/ExportDialog";
-import type { WordEntry } from "@/features/export/types";
-
-import { getWordEntry } from "./naver";
+import { getWordEntry, type WordEntry } from "@/lib/naver";
 
 export const Content = () => {
   // Read when Export is clicked; the dialog is open while this is set
@@ -13,7 +11,7 @@ export const Content = () => {
   const onClickExport = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setExportEntry(getWordEntry());
+    setExportEntry(getWordEntry(document));
   };
 
   return (

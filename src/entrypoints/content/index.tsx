@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 
 import './style.css';
 import { Content } from "./Main";
-import { WORD_SPAN_SELECTOR } from "./naver";
+import { WORD_SPAN_SELECTOR } from "@/lib/naver";
 
 export default defineContentScript({
   matches: ['https://korean.dict.naver.com/*'],
