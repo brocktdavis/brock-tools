@@ -1,3 +1,10 @@
+/* Sit inline at the end of the site's title line. !important is needed to beat WXT's own reset. */
+:host {
+  display: inline-block !important;
+  margin-left: 0.75rem !important;
+  vertical-align: middle !important;
+}
+
 .export-container {
   display: inline-flex;
   gap: 0.5rem;

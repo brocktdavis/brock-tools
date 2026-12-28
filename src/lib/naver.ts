@@ -8,13 +8,18 @@ export interface WordEntry {
   link: string;
 }
 
+/**
+ * The line with the headword, homonym number and origin. Only entry pages have one.
+ * Idioms use "entry_title--saying" where other entries use "entry_title".
+ */
+export const ENTRY_TITLE_SELECTOR = "[class*='entry_title']";
+
+const ENTRY_WORD_SELECTOR = `${ENTRY_TITLE_SELECTOR} .word`;
+
+const ORIGIN_SELECTOR = `${ENTRY_TITLE_SELECTOR} .addition`;
+
 /** The first match is the headword; later ones are words within definitions and examples. */
-export const WORD_SPAN_SELECTOR = "span.u_word_dic";
-
-// Idioms use "entry_title--saying" where other entries use "entry_title"
-const ENTRY_WORD_SELECTOR = "[class*='entry_title'] .word";
-
-const ORIGIN_SELECTOR = "[class*='entry_title'] .addition";
+const WORD_SPAN_SELECTOR = "span.u_word_dic";
 
 // Scoped to the entry's own section; homonyms and related idioms have meanings elsewhere on the page
 const ENGLISH_MEANING_SELECTOR = ".section_mean .mean[lang='en']";

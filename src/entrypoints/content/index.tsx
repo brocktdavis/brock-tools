@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 
 import './style.css';
 import { Content } from "./Main";
-import { WORD_SPAN_SELECTOR } from "@/lib/naver";
+import { ENTRY_TITLE_SELECTOR } from "@/lib/naver";
 
 export default defineContentScript({
   matches: ['https://korean.dict.naver.com/*'],
@@ -12,16 +12,10 @@ export default defineContentScript({
     const ui = await createShadowRootUi(ctx, {
       name: "download-audio-button",
       position: "inline",
-      anchor: WORD_SPAN_SELECTOR,
-      append: "after", // render as the next sibling of the site's button
+      anchor: ENTRY_TITLE_SELECTOR,
+      append: "last", // render at the end of the title line
       isolateEvents: true, // keep typing in the dialog from triggering the site's shortcuts
-      onMount(container, _shadow, shadowHost) {
-        const parent = shadowHost.parentElement;
-        if (parent) {
-          parent.style.setProperty('display', 'inline-flex', 'important');
-          parent.style.setProperty('align-items', 'center', 'important');
-          parent.style.setProperty('gap', '0.75rem');
-        }
+      onMount(container) {
         container.classList.add('export-container');
 
         const root = createRoot(container);
