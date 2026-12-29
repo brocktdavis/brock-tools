@@ -6,7 +6,7 @@ import { isAnkiError } from "@/lib/anki/errors";
 import { sendMessage } from "@/lib/messaging";
 import type { WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
-import { preferences as preferenceStore } from "@/lib/storage/preferences";
+import { preferences as preferenceStore, updatePreferences } from "@/lib/storage/preferences";
 
 import { buildNoteFields } from "./noteFields";
 
@@ -74,8 +74,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     setSubmitState({ status: "created" });
 
     // The note exists by now, so failing to remember the choices isn't an export failure
-    preferenceStore
-      .setValue({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
+    updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
   };
 
