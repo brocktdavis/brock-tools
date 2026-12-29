@@ -33,6 +33,11 @@
 
 .export-entry dd {
   margin: 0;
+  overflow-wrap: anywhere; /* Long links have nowhere else to break */
+}
+
+.export-empty {
+  opacity: 0.5;
 }
 
 .export-message {

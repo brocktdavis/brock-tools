@@ -1,5 +1,5 @@
 import { AnkiError } from "./errors";
-import { type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails } from "./types";
+import { type AnkiCreatedNote, type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails } from "./types";
 
 const endpoint = "http://127.0.0.1:8765/api/v1";
 const apiKey: string | null = null; // Set to the configured apiKey, if enabled.
@@ -62,8 +62,8 @@ export async function getNoteType(noteTypeId: string) {
 export const searchNotes = (query: string) => searchAll("notes.search", query);
 export const searchCards = (query: string) => searchAll("cards.search", query);
 
-export async function createNote(noteTypeId: string, deckId: string, fields: Record<string, string | null>) {
-  return await call("notes.create", {
+export async function createNote(noteTypeId: string, deckId: string, fields: Record<string, string>) {
+  return await call<AnkiCreatedNote>("notes.create", {
     noteType: { id: noteTypeId },
     deck: { id: deckId },
     fields,

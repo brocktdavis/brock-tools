@@ -1,3 +1,5 @@
+import type { AnkiRpcError } from "./types";
+
 /**
  * - `unreachable`: no connection could be made, most likely because Anki isn't running
  * - `rejected`: Anki received the request and returned an error
@@ -9,9 +11,9 @@ export class AnkiError extends Error {
   override name = "AnkiError";
   kind: AnkiErrorKind;
   /** The error object Anki returned, when `kind` is `rejected`. */
-  rpc?: unknown;
+  rpc?: AnkiRpcError;
 
-  constructor(kind: AnkiErrorKind, message: string, options?: { cause?: unknown; rpc?: unknown }) {
+  constructor(kind: AnkiErrorKind, message: string, options?: { cause?: unknown; rpc?: AnkiRpcError }) {
     super(message, { cause: options?.cause });
     this.kind = kind;
     this.rpc = options?.rpc;

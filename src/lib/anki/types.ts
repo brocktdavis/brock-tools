@@ -15,6 +15,25 @@ export interface AnkiNoteTypeDetails extends AnkiNoteType {
   fields: { name: string }[];
 }
 
+/** From notes.create */
+export interface AnkiCreatedNote {
+  noteId: string;
+  cardIds: string[];
+}
+
+/** A reason that Anki won't create a note, e.g. type "duplicate" or "emptyFirstField". */
+export interface AnkiNoteIssue {
+  type: string;
+  message: string;
+}
+
+/** The error object in an Anki reply. */
+export interface AnkiRpcError {
+  code: number;
+  message: string;
+  data?: { type: string; details?: { issues?: AnkiNoteIssue[] } };
+}
+
 export interface AnkiSearchNoteResponse {
   ids: string[];
   nextCursor: string | null;
