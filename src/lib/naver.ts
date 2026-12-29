@@ -1,7 +1,7 @@
 /** A dictionary entry, as read from its page. */
 export interface WordEntry {
   korean: string;
-  homonymNumber: number | null;
+  homonymIndex: number | null;
   /** Empty when the page has no English definitions, e.g. in the Korean-Korean dictionary. */
   english: string;
   origin: string;
@@ -39,7 +39,7 @@ const getHeadword = (doc: Document): string => {
   return word;
 };
 
-const getHomonymNumber = (doc: Document): number | null => {
+const getHomonymIndex = (doc: Document): number | null => {
   const supString = cleanText(doc.querySelector(ENTRY_WORD_SELECTOR)?.querySelector("sup"));
   const supNumber = Number.parseInt(supString, 10);
   return isNaN(supNumber) ? null : supNumber;
@@ -60,7 +60,7 @@ const getOrigin = (doc: Document): string => cleanText(doc.querySelector(ORIGIN_
 
 export const getWordEntry = (doc: Document): WordEntry => ({
   korean: getHeadword(doc),
-  homonymNumber: getHomonymNumber(doc),
+  homonymIndex: getHomonymIndex(doc),
   english: getEnglish(doc),
   origin: getOrigin(doc),
   link: doc.URL,

@@ -1,9 +1,11 @@
 #root {
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  box-sizing: border-box;
+  width: 24rem;
+  padding: 1rem;
+  font-size: 0.875rem;
 }
 
-.card {
-  padding: 2em;
+#root h1 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
 }

@@ -5,12 +5,19 @@ import type { WordEntry } from '@/lib/naver';
 /** The part of a dictionary entry that a note field is filled from. */
 export type WordEntryKey = keyof WordEntry;
 
+/** Which part of a dictionary entry fills one Anki field. */
+export interface AnkiFieldMapping {
+  ankiFieldName: string;
+  /** Null leaves the field empty. */
+  entryKey: WordEntryKey | null;
+}
+
 /** A note type set up for export, with what fills each of its fields. */
 export interface NoteTypePreference {
   id: string;
   name: string;
-  /** In Anki's field order. A null `entryKey` leaves the field empty. */
-  fieldMappings: { ankiFieldName: string; entryKey: WordEntryKey | null }[];
+  /** In Anki's field order. */
+  fieldMappings: AnkiFieldMapping[];
 }
 
 export interface Preferences {
@@ -28,4 +35,10 @@ export const preferences = storage.defineItem<Preferences>("sync:preferences", {
 /** Saves the given preferences and keeps the rest as they are. */
 export const updatePreferences = async (changes: Partial<Preferences>) => {
   await preferences.setValue({ ...(await preferences.getValue()), ...changes });
+};
+
+/** Adds or replaces one note type's setup and keeps the others. */
+export const saveNoteTypePreference = async (noteType: NoteTypePreference) => {
+  const { noteTypesById } = await preferences.getValue();
+  await updatePreferences({ noteTypesById: { ...noteTypesById, [noteType.id]: noteType } });
 };
