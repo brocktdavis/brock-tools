@@ -89,3 +89,8 @@ export async function createNote(
     duplicates: { allow: allowDuplicate },
   });
 }
+
+/** Changes only the given fields. It can be undone in Anki. */
+export async function updateNoteFields(noteId: string, fields: Record<string, string>) {
+  await call("notes.update", { id: noteId, patch: { fields } });
+}

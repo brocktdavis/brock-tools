@@ -31,8 +31,8 @@ type ExportDialogProps = {
 };
 
 type SubmitState =
-  | { status: "idle" | "submitting" | "created" }
-  | { status: "failed" | "duplicate"; message: string };
+  | { status: "idle" | "submitting" }
+  | { status: "created" | "failed" | "duplicate"; message: string };
 
 /** Clearer wording for the issues an export can run into. Others use Anki's own message. */
 const ISSUE_MESSAGES: Record<string, string> = {
@@ -103,6 +103,15 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const draftFields =
     noteType && createDraftFields({ ...entry, homonymIndex }, noteType, editedFields);
 
+  // When adding another note for a word, the one without an index becomes 1, unless 1 is taken
+  const indexFieldName = noteType && findAnkiFieldName(noteType, "homonymIndex");
+  const unnumberedNotes = matchingNotes.filter((note) => !getNoteText(note, "homonymIndex"));
+  const canNumberOriginal =
+    unnumberedNotes.length === 1 &&
+    Number.parseInt(draftFields?.[indexFieldName ?? ""] ?? "", 10) > 1 &&
+    !matchingNotes.some((note) => Number.parseInt(getNoteText(note, "homonymIndex"), 10) === 1);
+  const originalNote = canNumberOriginal ? unnumberedNotes[0] : undefined;
+
   const created = submitState.status === "created";
   const locked = created || submitState.status === "submitting";
 
@@ -130,7 +139,20 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
       setSubmitState({ status: "failed", message: describeError(error) });
       return;
     }
-    setSubmitState({ status: "created" });
+
+    let message = "Note created.";
+    if (allowDuplicate && originalNote && indexFieldName) {
+      try {
+        await sendMessage("updateNoteFields", {
+          noteId: originalNote.id,
+          fields: { [indexFieldName]: "1" },
+        });
+      } catch (error) {
+        console.error("Could not number the original note.", error);
+        message = "Note created, but the existing one could not be numbered 1.";
+      }
+    }
+    setSubmitState({ status: "created", message });
 
     // The note exists by now, so failing to remember the choices isn't an export failure
     updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
@@ -233,13 +255,18 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
         {/* Separate from "Create note", so double-clicking that can't create a duplicate */}
         {submitState.status === "duplicate" && (
           <div className="export-duplicate" role="alert">
-            <p className="export-message">{submitState.message}</p>
+            <p className="export-message">
+              {submitState.message}
+              {originalNote && " Creating this note will also number the existing one 1."}
+            </p>
             <button type="button" className="action-btn" onClick={() => submit(true)}>
               Create anyway
             </button>
           </div>
         )}
-        {created && <p className="export-message" role="status">Note created.</p>}
+        {submitState.status === "created" && (
+          <p className="export-message" role="status">{submitState.message}</p>
+        )}
 
         <div className="export-actions">
           <button type="button" className="action-btn" onClick={onClose}>

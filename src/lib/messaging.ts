@@ -21,6 +21,7 @@ interface ProtocolMap {
   getNoteType(noteTypeId: string): AnkiNoteTypeDetails;
   findNotesByField(request: FindNotesByFieldRequest): AnkiNote[];
   createNote(request: CreateNoteRequest): AnkiCreatedNote;
+  updateNoteFields(request: { noteId: string; fields: Record<string, string> }): void;
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();
