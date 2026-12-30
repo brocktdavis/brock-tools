@@ -14,7 +14,13 @@ import {
   type WordEntryKey,
 } from "@/lib/storage/preferences";
 
-import { createDraftFields, findAnkiFieldName, htmlToText, toAnkiFields } from "./fieldMapping";
+import {
+  createDraftFields,
+  findAnkiFieldName,
+  getNextHomonymIndex,
+  htmlToText,
+  toAnkiFields,
+} from "./fieldMapping";
 import { useMatchingNotes } from "./useMatchingNotes";
 
 import "./ExportDialog.css";
@@ -80,10 +86,22 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const nothingSetUp = preferences && noteTypes?.length === 0;
 
   const noteType = preferences?.noteTypesById[noteTypeId];
-  const draftFields = noteType && createDraftFields(entry, noteType, editedFields);
   const wordFieldName = noteType && findAnkiFieldName(noteType, "korean");
-  const word = wordFieldName && draftFields?.[wordFieldName]; // Includes any edits
+  const word = wordFieldName && (editedFields[wordFieldName] ?? entry.korean);
   const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, word);
+
+  /** One value of a matching note, or "" if this note type has no field for it. */
+  const getNoteText = (note: AnkiNote, key: WordEntryKey) => {
+    const fieldName = noteType && findAnkiFieldName(noteType, key);
+    return htmlToText((fieldName && note.fields[fieldName]) ?? "");
+  };
+
+  // Numbered by what's in Anki instead of by Naver, so a word's notes have no gaps
+  const homonymIndex = getNextHomonymIndex(
+    matchingNotes.map((note) => getNoteText(note, "homonymIndex")),
+  );
+  const draftFields =
+    noteType && createDraftFields({ ...entry, homonymIndex }, noteType, editedFields);
 
   const created = submitState.status === "created";
   const locked = created || submitState.status === "submitting";
@@ -117,12 +135,6 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     // The note exists by now, so failing to remember the choices isn't an export failure
     updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
-  };
-
-  /** One value of a matching note, or "" if this note type has no field for it. */
-  const getNoteText = (note: AnkiNote, key: WordEntryKey) => {
-    const fieldName = noteType && findAnkiFieldName(noteType, key);
-    return htmlToText((fieldName && note.fields[fieldName]) ?? "");
   };
 
   const onFieldEdit = (ankiFieldName: string, text: string) => {

@@ -9,6 +9,16 @@ const getWordEntryText = (entry: WordEntry, key: WordEntryKey | null): string =>
 export const findAnkiFieldName = (noteType: NoteTypePreference, key: WordEntryKey) =>
   noteType.fieldMappings.find(({ entryKey }) => entryKey === key)?.ankiFieldName;
 
+/**
+ * The index for a new note, given those of the notes with the same word. Null if there are none.
+ * Counts notes without a number too, so a second note is 2 even if the first has no index.
+ */
+export const getNextHomonymIndex = (existing: string[]): number | null => {
+  if (existing.length === 0) return null;
+  const numbers = existing.map((index) => Number.parseInt(index, 10) || 0);
+  return Math.max(existing.length, ...numbers) + 1;
+};
+
 /** The plain text for each Anki field, keyed by field name. Edited text wins, even when it's "". */
 export const createDraftFields = (
   entry: WordEntry,
