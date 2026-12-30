@@ -5,6 +5,10 @@ import type { NoteTypePreference, WordEntryKey } from "@/lib/storage/preferences
 const getWordEntryText = (entry: WordEntry, key: WordEntryKey | null): string =>
   key === null ? "" : String(entry[key] ?? "");
 
+/** The Anki field that an entry's value goes in, if one is mapped to it. */
+export const findAnkiFieldName = (noteType: NoteTypePreference, key: WordEntryKey) =>
+  noteType.fieldMappings.find(({ entryKey }) => entryKey === key)?.ankiFieldName;
+
 /** The plain text for each Anki field, keyed by field name. Edited text wins, even when it's "". */
 export const createDraftFields = (
   entry: WordEntry,
@@ -19,12 +23,19 @@ export const createDraftFields = (
   );
 
 /** Escapes plain text for use in an Anki field, which is HTML. Line breaks become `<br>`. */
-const escapeHtml = (text: string): string =>
+export const escapeHtml = (text: string): string =>
   text
     .replaceAll("&", "&amp;") // First, so it doesn't escape the ones added below
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll("\n", "<br>");
+
+/** The text of an Anki field, on one line. */
+export const htmlToText = (html: string): string => {
+  const spaced = html.replace(/<(br|div|p|li)\b/gi, " $&"); // Keeps lines from running together
+  const { body } = new DOMParser().parseFromString(spaced, "text/html");
+  return body.textContent.replace(/\s+/g, " ").trim();
+};
 
 /** Converts draft text to the HTML that Anki expects. Empty fields stay "", as Anki rejects null. */
 export const toAnkiFields = (draftFields: Record<string, string>): Record<string, string> =>

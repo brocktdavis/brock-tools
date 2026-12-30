@@ -1,5 +1,5 @@
 import { AnkiError } from "./errors";
-import { type AnkiCreatedNote, type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails } from "./types";
+import { type AnkiCreatedNote, type AnkiNote, type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails } from "./types";
 
 const endpoint = "http://127.0.0.1:8765/api/v1";
 const apiKey: string | null = null; // Set to the configured apiKey, if enabled.
@@ -66,8 +66,14 @@ export const searchCards = (query: string) => searchAll("cards.search", query);
 const escapeSearchText = (text: string) => text.replace(/[\\"*_]/g, "\\$&");
 
 /** Finds notes of one type where a field is exactly the given value. */
-export const findNotesByField = (noteTypeId: string, fieldName: string, value: string) =>
-  searchNotes(`mid:${noteTypeId} "${escapeSearchText(fieldName)}:${escapeSearchText(value)}"`);
+export async function findNotesByField(noteTypeId: string, fieldName: string, value: string) {
+  const ids = await searchNotes(
+    `mid:${noteTypeId} "${escapeSearchText(fieldName)}:${escapeSearchText(value)}"`,
+  );
+  // Items have no result if the note was deleted between the two calls
+  const { items } = await call<{ items: { result?: AnkiNote }[] }>("notes.getMany", { ids });
+  return items.flatMap(({ result }) => result ?? []);
+}
 
 /** Unless duplicates are allowed, Anki rejects a note whose first field matches one of the same type. */
 export async function createNote(

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/Dialog";
 import { useStoredItem } from "@/hooks/useStoredItem";
 import { isAnkiError } from "@/lib/anki/errors";
+import type { AnkiNote } from "@/lib/anki/types";
 import { sendMessage } from "@/lib/messaging";
 import type { WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
@@ -10,9 +11,11 @@ import {
   preferences as preferenceStore,
   updatePreferences,
   type NoteTypePreference,
+  type WordEntryKey,
 } from "@/lib/storage/preferences";
 
-import { createDraftFields, toAnkiFields } from "./fieldMapping";
+import { createDraftFields, findAnkiFieldName, htmlToText, toAnkiFields } from "./fieldMapping";
+import { useMatchingNotes } from "./useMatchingNotes";
 
 import "./ExportDialog.css";
 
@@ -78,6 +81,9 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
 
   const noteType = preferences?.noteTypesById[noteTypeId];
   const draftFields = noteType && createDraftFields(entry, noteType, editedFields);
+  const wordFieldName = noteType && findAnkiFieldName(noteType, "korean");
+  const word = wordFieldName && draftFields?.[wordFieldName]; // Includes any edits
+  const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, word);
 
   const created = submitState.status === "created";
   const locked = created || submitState.status === "submitting";
@@ -90,24 +96,12 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     });
   }, []);
 
-  /** Whether this entry's page is already saved as the link of a note of this type. */
-  const isAlreadyExported = async (fields: Record<string, string>) => {
-    const fieldName = noteType?.fieldMappings.find(({ entryKey }) => entryKey === "link")?.ankiFieldName;
-    const value = fieldName && fields[fieldName];
-    if (!value) return false;
-    return (await sendMessage("findNotesByField", { noteTypeId, fieldName, value })).length > 0;
-  };
-
   const submit = async (allowDuplicate: boolean) => {
     if (locked || !draftFields) return;
     setSubmitState({ status: "submitting" });
 
     try {
       const fields = toAnkiFields(draftFields);
-      if (!allowDuplicate && (await isAlreadyExported(fields))) {
-        setSubmitState({ status: "duplicate", message: "You've already exported this entry." });
-        return;
-      }
       await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate });
     } catch (error) {
       if (isDuplicateError(error)) {
@@ -123,6 +117,12 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     // The note exists by now, so failing to remember the choices isn't an export failure
     updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
+  };
+
+  /** One value of a matching note, or "" if this note type has no field for it. */
+  const getNoteText = (note: AnkiNote, key: WordEntryKey) => {
+    const fieldName = noteType && findAnkiFieldName(noteType, key);
+    return htmlToText((fieldName && note.fields[fieldName]) ?? "");
   };
 
   const onFieldEdit = (ankiFieldName: string, text: string) => {
@@ -197,6 +197,21 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
                 />
               </label>
             ))}
+          </div>
+        )}
+
+        {!created && matchingNotes.length > 0 && (
+          <div className="export-matches">
+            Already in Anki:
+            <ul>
+              {matchingNotes.map((note) => (
+                <li key={note.id}>
+                  {word}<sup>{getNoteText(note, "homonymIndex")}</sup>{" "}
+                  {getNoteText(note, "english") || "(no English)"}
+                  {getNoteText(note, "link") === entry.link && " (this entry)"}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

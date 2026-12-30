@@ -15,6 +15,12 @@ export interface AnkiNoteTypeDetails extends AnkiNoteType {
   fields: { name: string }[];
 }
 
+/** From notes.getMany. Field values are HTML. */
+export interface AnkiNote {
+  id: string;
+  fields: Record<string, string>;
+}
+
 /** From notes.create */
 export interface AnkiCreatedNote {
   noteId: string;
