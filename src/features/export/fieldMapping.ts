@@ -5,15 +5,16 @@ import type { NoteTypePreference, WordEntryKey } from "@/lib/storage/preferences
 const getWordEntryText = (entry: WordEntry, key: WordEntryKey | null): string =>
   key === null ? "" : String(entry[key] ?? "");
 
-/** The plain text for each Anki field, keyed by field name. */
+/** The plain text for each Anki field, keyed by field name. Edited text wins, even when it's "". */
 export const createDraftFields = (
   entry: WordEntry,
   noteType: NoteTypePreference,
+  editedFields: Record<string, string>,
 ): Record<string, string> =>
   Object.fromEntries(
     noteType.fieldMappings.map(({ ankiFieldName, entryKey }) => [
       ankiFieldName,
-      getWordEntryText(entry, entryKey),
+      editedFields[ankiFieldName] ?? getWordEntryText(entry, entryKey),
     ]),
   );
 

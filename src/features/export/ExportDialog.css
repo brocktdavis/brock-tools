@@ -22,22 +22,22 @@
 
 .export-entry {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 0.75rem;
-  margin: 0;
+  gap: 0.375rem;
 }
 
-.export-entry dt {
-  opacity: 0.7;
+.export-entry label {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: baseline;
 }
 
-.export-entry dd {
-  margin: 0;
-  overflow-wrap: anywhere; /* Long links have nowhere else to break */
-}
-
-.export-empty {
-  opacity: 0.5;
+.export-entry textarea {
+  field-sizing: content; /* Grows with its text */
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  resize: none;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 0.375rem;
 }
 
 .export-message {

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Dialog } from "@/components/Dialog";
 import { useStoredItem } from "@/hooks/useStoredItem";
@@ -68,6 +68,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
 
   const [ chosenDeckId, setChosenDeckId ] = useState<string>();
   const [ chosenNoteTypeId, setChosenNoteTypeId ] = useState<string>();
+  const [ editedFields, setEditedFields ] = useState<Record<string, string>>({}); // By field name
   const [ refreshFailed, setRefreshFailed ] = useState(false);
   const [ submitState, setSubmitState ] = useState<SubmitState>({ status: "idle" });
 
@@ -76,7 +77,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const nothingSetUp = preferences && noteTypes?.length === 0;
 
   const noteType = preferences?.noteTypesById[noteTypeId];
-  const draftFields = noteType && createDraftFields(entry, noteType);
+  const draftFields = noteType && createDraftFields(entry, noteType, editedFields);
 
   const created = submitState.status === "created";
   const locked = created || submitState.status === "submitting";
@@ -124,6 +125,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
   };
 
+  const onFieldEdit = (ankiFieldName: string, text: string) => {
+    setEditedFields((edited) => ({ ...edited, [ankiFieldName]: text }));
+    setSubmitState({ status: "idle" }); // Any warning was about the previous text
+  };
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     submit(false);
@@ -166,6 +172,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
               value={noteTypeId}
               onChange={(e) => {
                 setChosenNoteTypeId(e.target.value);
+                setEditedFields({});
                 setSubmitState({ status: "idle" }); // Any warning was about the previous note type
               }}
             >
@@ -178,14 +185,19 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
         )}
 
         {draftFields && (
-          <dl className="export-entry">
+          <div className="export-entry">
             {Object.entries(draftFields).map(([ ankiFieldName, text ]) => (
-              <Fragment key={ankiFieldName}>
-                <dt>{ankiFieldName}</dt>
-                <dd>{text || <span className="export-empty">Empty</span>}</dd>
-              </Fragment>
+              <label key={ankiFieldName}>
+                {ankiFieldName}
+                <textarea
+                  rows={1}
+                  disabled={locked}
+                  value={text}
+                  onChange={(e) => onFieldEdit(ankiFieldName, e.target.value)}
+                />
+              </label>
             ))}
-          </dl>
+          </div>
         )}
 
         {submitState.status === "failed" && (
