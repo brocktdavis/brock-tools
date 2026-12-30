@@ -23,13 +23,19 @@ type ExportDialogProps = {
 
 type SubmitState =
   | { status: "idle" | "submitting" | "created" }
-  | { status: "failed"; message: string };
+  | { status: "failed" | "duplicate"; message: string };
 
 /** Clearer wording for the issues an export can run into. Others use Anki's own message. */
 const ISSUE_MESSAGES: Record<string, string> = {
-  duplicate: "Anki already has a note of this type with the same first field.",
+  duplicate: "Anki already has a note of this type with the same first field. It may be a homonym.",
   emptyFirstField: "The note type's first field is empty.",
   emptyQuestions: "The front of every card would be empty.",
+};
+
+/** Whether being a duplicate is the only reason Anki rejected the note. */
+const isDuplicateError = (error: unknown) => {
+  const issues = isAnkiError(error) ? error.rpc?.data?.details?.issues : undefined;
+  return issues?.length === 1 && issues[0]?.type === "duplicate";
 };
 
 const describeError = (error: unknown) => {
@@ -83,14 +89,30 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     });
   }, []);
 
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  /** Whether this entry's page is already saved as the link of a note of this type. */
+  const isAlreadyExported = async (fields: Record<string, string>) => {
+    const fieldName = noteType?.fieldMappings.find(({ entryKey }) => entryKey === "link")?.ankiFieldName;
+    const value = fieldName && fields[fieldName];
+    if (!value) return false;
+    return (await sendMessage("findNotesByField", { noteTypeId, fieldName, value })).length > 0;
+  };
+
+  const submit = async (allowDuplicate: boolean) => {
     if (locked || !draftFields) return;
     setSubmitState({ status: "submitting" });
 
     try {
-      await sendMessage("createNote", { deckId, noteTypeId, fields: toAnkiFields(draftFields) });
+      const fields = toAnkiFields(draftFields);
+      if (!allowDuplicate && (await isAlreadyExported(fields))) {
+        setSubmitState({ status: "duplicate", message: "You've already exported this entry." });
+        return;
+      }
+      await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate });
     } catch (error) {
+      if (isDuplicateError(error)) {
+        setSubmitState({ status: "duplicate", message: describeError(error) });
+        return;
+      }
       console.error("Could not create the note.", error);
       setSubmitState({ status: "failed", message: describeError(error) });
       return;
@@ -100,6 +122,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     // The note exists by now, so failing to remember the choices isn't an export failure
     updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submit(false);
   };
 
   return (
@@ -137,7 +164,10 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
               required
               disabled={locked}
               value={noteTypeId}
-              onChange={(e) => setChosenNoteTypeId(e.target.value)}
+              onChange={(e) => {
+                setChosenNoteTypeId(e.target.value);
+                setSubmitState({ status: "idle" }); // Any warning was about the previous note type
+              }}
             >
               <option value="" disabled>Select a note type</option>
               {noteTypes?.map((noteType) => (
@@ -161,6 +191,15 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
         {submitState.status === "failed" && (
           <p className="export-message export-error" role="alert">{submitState.message}</p>
         )}
+        {/* Separate from "Create note", so double-clicking that can't create a duplicate */}
+        {submitState.status === "duplicate" && (
+          <div className="export-duplicate" role="alert">
+            <p className="export-message">{submitState.message}</p>
+            <button type="button" className="action-btn" onClick={() => submit(true)}>
+              Create anyway
+            </button>
+          </div>
+        )}
         {created && <p className="export-message" role="status">Note created.</p>}
 
         <div className="export-actions">
@@ -168,7 +207,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
             {created ? "Close" : "Cancel"}
           </button>
           {!created && (
-            <button type="submit" className="action-btn" disabled={locked || !draftFields}>
+            <button
+              type="submit"
+              className="action-btn"
+              disabled={locked || !draftFields || submitState.status === "duplicate"}
+            >
               {locked ? "Creating…" : "Create note"}
             </button>
           )}

@@ -1,4 +1,4 @@
-import { createNote, getDecks, getNoteTypes, getNoteType } from "@/lib/anki/api";
+import { createNote, findNotesByField, getDecks, getNoteTypes, getNoteType } from "@/lib/anki/api";
 import { onMessage } from "@/lib/messaging";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 
@@ -21,7 +21,9 @@ export default defineBackground(() => {
   // Register synchronously so a message that wakes the service worker isn't missed
   onMessage("refreshAnkiCache", () => refreshAnkiCache());
   onMessage("getNoteType", ({ data: noteTypeId }) => getNoteType(noteTypeId));
-  onMessage("createNote", ({ data }) => createNote(data.noteTypeId, data.deckId, data.fields));
+  onMessage("findNotesByField", ({ data }) => findNotesByField(data.noteTypeId, data.fieldName, data.value));
+  onMessage("createNote", ({ data }) =>
+    createNote(data.noteTypeId, data.deckId, data.fields, data.allowDuplicate));
 
   refreshAnkiCache().catch((error) => {
     console.warn("Could not refresh decks and note types from Anki; keeping the cached ones.", error);

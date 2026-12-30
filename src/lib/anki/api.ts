@@ -62,10 +62,24 @@ export async function getNoteType(noteTypeId: string) {
 export const searchNotes = (query: string) => searchAll("notes.search", query);
 export const searchCards = (query: string) => searchAll("cards.search", query);
 
-export async function createNote(noteTypeId: string, deckId: string, fields: Record<string, string>) {
+/** Escapes quotes and wildcards, for an exact match inside a quoted search term. */
+const escapeSearchText = (text: string) => text.replace(/[\\"*_]/g, "\\$&");
+
+/** Finds notes of one type where a field is exactly the given value. */
+export const findNotesByField = (noteTypeId: string, fieldName: string, value: string) =>
+  searchNotes(`mid:${noteTypeId} "${escapeSearchText(fieldName)}:${escapeSearchText(value)}"`);
+
+/** Unless duplicates are allowed, Anki rejects a note whose first field matches one of the same type. */
+export async function createNote(
+  noteTypeId: string,
+  deckId: string,
+  fields: Record<string, string>,
+  allowDuplicate: boolean,
+) {
   return await call<AnkiCreatedNote>("notes.create", {
     noteType: { id: noteTypeId },
     deck: { id: deckId },
     fields,
+    duplicates: { allow: allowDuplicate },
   });
 }

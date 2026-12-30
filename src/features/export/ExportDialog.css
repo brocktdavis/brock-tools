@@ -48,6 +48,17 @@
   color: light-dark(#b3261e, #ff9b93);
 }
 
+.export-duplicate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.export-duplicate button {
+  flex-shrink: 0;
+}
+
 .export-actions {
   display: flex;
   justify-content: flex-end;
