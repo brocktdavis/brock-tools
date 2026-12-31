@@ -1,4 +1,4 @@
-import { createNote, findNotesByField, getDecks, getNoteTypes, getNoteType, updateNoteFields } from "@/lib/anki/api";
+import { createNote, findNotesByField, getDecks, getNoteTypes, getNoteType, storeMedia, updateNoteFields } from "@/lib/anki/api";
 import { onMessage } from "@/lib/messaging";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 
@@ -25,6 +25,7 @@ export default defineBackground(() => {
   onMessage("createNote", ({ data }) =>
     createNote(data.noteTypeId, data.deckId, data.fields, data.allowDuplicate));
   onMessage("updateNoteFields", ({ data }) => updateNoteFields(data.noteId, data.fields));
+  onMessage("storeMedia", ({ data }) => storeMedia(data.filename, data.url));
 
   refreshAnkiCache().catch((error) => {
     console.warn("Could not refresh decks and note types from Anki; keeping the cached ones.", error);

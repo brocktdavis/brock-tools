@@ -1,13 +1,10 @@
 import { AnkiError } from "./errors";
-import { type AnkiCreatedNote, type AnkiNote, type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails } from "./types";
+import { type AnkiCreatedNote, type AnkiNote, type AnkiNoteType, type AnkiDeck, type AnkiSearchNoteResponse, type AnkiNoteTypeDetails, type AnkiOperation } from "./types";
 
 const endpoint = "http://127.0.0.1:8765/api/v1";
 const apiKey: string | null = null; // Set to the configured apiKey, if enabled.
 let nextId = 1;
 
-// Possible future operations
-// profiles.list, collection.get, decks.get, notes.create
-// media.store, media.get, application.navigate
 
 export async function call<T>(method: string, params: object = {}): Promise<T> {
   const id = nextId++;
@@ -93,4 +90,22 @@ export async function createNote(
 /** Changes only the given fields. It can be undone in Anki. */
 export async function updateNoteFields(noteId: string, fields: Record<string, string>) {
   await call("notes.update", { id: noteId, patch: { fields } });
+}
+
+/** Has Anki download a file into its media folder. Returns the name it was saved as. */
+export async function storeMedia(filename: string, url: string) {
+  const { operationId } = await call<{ operationId: string }>("media.store", {
+    filename,
+    source: { url },
+  });
+  // Anki downloads in the background, and gives up by itself if that takes too long
+  while (true) {
+    const { state, result, error } =
+      await call<AnkiOperation<{ filename: string }>>("operations.get", { operationId });
+    if (result) return result.filename;
+    if (state === "failed" || state === "cancelled") {
+      throw new AnkiError("rejected", error?.message ?? "Could not store the file", { rpc: error });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
 }

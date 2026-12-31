@@ -22,6 +22,8 @@ interface ProtocolMap {
   findNotesByField(request: FindNotesByFieldRequest): AnkiNote[];
   createNote(request: CreateNoteRequest): AnkiCreatedNote;
   updateNoteFields(request: { noteId: string; fields: Record<string, string> }): void;
+  /** Has Anki download a file. Returns the name it was saved as. */
+  storeMedia(request: { filename: string; url: string }): string;
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();

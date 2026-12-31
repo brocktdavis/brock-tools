@@ -40,6 +40,13 @@ export interface AnkiRpcError {
   data?: { type: string; details?: { issues?: AnkiNoteIssue[] } };
 }
 
+/** From operations.get, for work that Anki does in the background. */
+export interface AnkiOperation<T> {
+  state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  result?: T;
+  error?: AnkiRpcError;
+}
+
 export interface AnkiSearchNoteResponse {
   ids: string[];
   nextCursor: string | null;
