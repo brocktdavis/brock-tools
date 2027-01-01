@@ -24,6 +24,8 @@ interface ProtocolMap {
   updateNoteFields(request: { noteId: string; fields: Record<string, string> }): void;
   /** Has Anki download a file. Returns the name it was saved as. */
   storeMedia(request: { filename: string; url: string }): string;
+  /** Opens Anki's Browse window, showing only this note's cards. */
+  openNoteInBrowse(noteId: string): void;
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>();

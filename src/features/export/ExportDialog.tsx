@@ -34,7 +34,8 @@ type ExportDialogProps = {
 
 type SubmitState =
   | { status: "idle" | "submitting" }
-  | { status: "created" | "failed" | "duplicate"; message: string };
+  | { status: "failed" | "duplicate"; message: string }
+  | { status: "created"; message: string; noteId: string };
 
 /** Clearer wording for the issues an export can run into. Others use Anki's own message. */
 const ISSUE_MESSAGES: Record<string, string> = {
@@ -151,8 +152,9 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
       }
     }
 
+    let noteId: string;
     try {
-      await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate });
+      ({ noteId } = await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate }));
     } catch (error) {
       if (isDuplicateError(error)) {
         setSubmitState({ status: "duplicate", message: describeError(error) });
@@ -175,11 +177,20 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
         message = "Note created, but the existing one could not be numbered 1.";
       }
     }
-    setSubmitState({ status: "created", message });
+    setSubmitState({ status: "created", message, noteId });
 
     // The note exists by now, so failing to remember the choices isn't an export failure
     updatePreferences({ defaultDeckId: deckId, defaultNoteTypeId: noteTypeId })
       .catch((error) => console.warn("Could not save the chosen deck and note type.", error));
+  };
+
+  const openInAnki = async (noteId: string) => {
+    try {
+      await sendMessage("openNoteInBrowse", noteId);
+    } catch (error) {
+      console.error("Could not open the note.", error);
+      setSubmitState({ status: "created", message: "Note created, but Anki could not open it.", noteId });
+    }
   };
 
   const onFieldEdit = (ankiFieldName: string, text: string) => {
@@ -308,6 +319,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
           <button type="button" className="action-btn" onClick={onClose}>
             {created ? "Close" : "Cancel"}
           </button>
+          {submitState.status === "created" && (
+            <button type="button" className="action-btn" onClick={() => openInAnki(submitState.noteId)}>
+              Open in Anki
+            </button>
+          )}
           {!created && (
             <button
               type="submit"

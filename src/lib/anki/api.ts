@@ -92,20 +92,26 @@ export async function updateNoteFields(noteId: string, fields: Record<string, st
   await call("notes.update", { id: noteId, patch: { fields } });
 }
 
-/** Has Anki download a file into its media folder. Returns the name it was saved as. */
-export async function storeMedia(filename: string, url: string) {
-  const { operationId } = await call<{ operationId: string }>("media.store", {
-    filename,
-    source: { url },
-  });
-  // Anki downloads in the background, and gives up by itself if that takes too long
+/** Calls a method that Anki finishes in the background, and waits for its result. */
+async function callAndWait<T>(method: string, params: object): Promise<T> {
+  const { operationId } = await call<{ operationId: string }>(method, params);
   while (true) {
-    const { state, result, error } =
-      await call<AnkiOperation<{ filename: string }>>("operations.get", { operationId });
-    if (result) return result.filename;
+    const { state, result, error } = await call<AnkiOperation<T>>("operations.get", { operationId });
+    if (result) return result;
     if (state === "failed" || state === "cancelled") {
-      throw new AnkiError("rejected", error?.message ?? "Could not store the file", { rpc: error });
+      throw new AnkiError("rejected", error?.message ?? `${method} ${state}`, { rpc: error });
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+}
+
+/** Has Anki download a file into its media folder. Returns the name it was saved as. */
+export async function storeMedia(filename: string, url: string) {
+  const media = await callAndWait<{ filename: string }>("media.store", { filename, source: { url } });
+  return media.filename;
+}
+
+/** Opens Anki's Browse window, showing only this note's cards. */
+export async function openNoteInBrowse(noteId: string) {
+  await callAndWait("browser.open", { query: `nid:${noteId}` });
 }
