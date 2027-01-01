@@ -19,6 +19,7 @@ export async function call<T>(method: string, params: object = {}): Promise<T> {
   }).catch((cause) => {
     throw new AnkiError("unreachable", "Could not connect to Anki", { cause });
   });
+  if (response.status === 403) throw new AnkiError("forbidden", "Origin not allowed");
   if (!response.ok) throw new AnkiError("unexpected", `HTTP ${response.status}`);
   const reply = await response.json().catch((cause) => {
     throw new AnkiError("unexpected", "Response was not valid JSON", { cause });

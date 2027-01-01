@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Dialog } from "@/components/Dialog";
 import { useStoredItem } from "@/hooks/useStoredItem";
-import { isAnkiError } from "@/lib/anki/errors";
+import { describeAnkiError, isAnkiError } from "@/lib/anki/errors";
 import type { AnkiNote } from "@/lib/anki/types";
 import { sendMessage } from "@/lib/messaging";
 import { getSpeechUrl, type WordEntry } from "@/lib/naver";
@@ -50,10 +50,7 @@ const isDuplicateError = (error: unknown) => {
   return issues?.length === 1 && issues[0]?.type === "duplicate";
 };
 
-const describeError = (error: unknown) => {
-  if (isAnkiError(error) && error.kind === "unreachable") {
-    return "Could not connect to Anki. Is it running?";
-  }
+const describeCreateError = (error: unknown) => {
   if (isAnkiError(error) && error.kind === "rejected") {
     const issues = error.rpc?.data?.details?.issues;
     if (issues?.length) {
@@ -61,13 +58,13 @@ const describeError = (error: unknown) => {
     }
     return `Anki rejected the note: ${error.message}. If you changed this note type in Anki, reload its fields in the extension's popup.`;
   }
-  return `Could not create the note: ${error instanceof Error ? error.message : String(error)}`;
+  return `The note was not created. ${describeAnkiError(error)}`;
 };
 
 const describeAudioError = (error: unknown) =>
-  isAnkiError(error) && error.kind === "unreachable"
-    ? describeError(error)
-    : "The audio could not be added, so no note was created. Try again, or untick the audio to create it without.";
+  isAnkiError(error) && error.kind !== "rejected"
+    ? describeCreateError(error)
+    : `The audio could not be added, so no note was created. Try again, or untick the audio to create it without. ${describeAnkiError(error)}`;
 
 /** The first of the given ids that still exists in Anki, or "" if none do. */
 const firstAvailable = (options: { id: string }[] | undefined, ...ids: (string | undefined)[]) =>
@@ -86,7 +83,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const [ chosenDeckId, setChosenDeckId ] = useState<string>();
   const [ chosenNoteTypeId, setChosenNoteTypeId ] = useState<string>();
   const [ editedFields, setEditedFields ] = useState<Record<string, string>>({}); // By field name
-  const [ refreshFailed, setRefreshFailed ] = useState(false);
+  const [ refreshError, setRefreshError ] = useState<string>();
   const [ submitState, setSubmitState ] = useState<SubmitState>({ status: "idle" });
 
   const deckId = firstAvailable(decks, chosenDeckId, preferences?.defaultDeckId);
@@ -96,7 +93,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const noteType = preferences?.noteTypesById[noteTypeId];
   const wordFieldName = noteType && findAnkiFieldName(noteType, "korean");
   const audioFieldName = noteType && findAnkiFieldName(noteType, "audio");
-  const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, entry.korean);
+  const { matchingNotes, lookupError } = useMatchingNotes(noteTypeId, wordFieldName, entry.korean);
 
   /** One value of a matching note, or "" if this note type has no field for it. */
   const getNoteText = (note: AnkiNote, key: WordEntryKey) => {
@@ -129,7 +126,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   useEffect(() => {
     sendMessage("refreshAnkiCache").catch((error) => {
       console.warn("Could not refresh decks and note types.", error);
-      setRefreshFailed(true);
+      setRefreshError(describeAnkiError(error));
     });
   }, []);
 
@@ -157,11 +154,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
       ({ noteId } = await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate }));
     } catch (error) {
       if (isDuplicateError(error)) {
-        setSubmitState({ status: "duplicate", message: describeError(error) });
+        setSubmitState({ status: "duplicate", message: describeCreateError(error) });
         return;
       }
       console.error("Could not create the note.", error);
-      setSubmitState({ status: "failed", message: describeError(error) });
+      setSubmitState({ status: "failed", message: describeCreateError(error) });
       return;
     }
 
@@ -174,7 +171,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
         });
       } catch (error) {
         console.error("Could not number the original note.", error);
-        message = "Note created, but the existing one could not be numbered 1.";
+        message = `Note created, but the existing one could not be numbered 1. ${describeAnkiError(error)}`;
       }
     }
     setSubmitState({ status: "created", message, noteId });
@@ -189,7 +186,8 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
       await sendMessage("openNoteInBrowse", noteId);
     } catch (error) {
       console.error("Could not open the note.", error);
-      setSubmitState({ status: "created", message: "Note created, but Anki could not open it.", noteId });
+      const message = `Note created, but it could not be opened. ${describeAnkiError(error)}`;
+      setSubmitState({ status: "created", message, noteId });
     }
   };
 
@@ -206,9 +204,13 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   return (
     <Dialog title="Export to Anki" onClose={onClose}>
       <form className="export-form" onSubmit={onSubmit}>
-        {refreshFailed && (
-          <p className="export-message">
-            Could not refresh from Anki. These lists may be out of date.
+        {refreshError ? (
+          <p className="export-message export-error" role="alert">
+            {refreshError} The lists below may be out of date.
+          </p>
+        ) : lookupError && (
+          <p className="export-message export-error" role="alert">
+            Could not check for existing notes. {lookupError}
           </p>
         )}
 

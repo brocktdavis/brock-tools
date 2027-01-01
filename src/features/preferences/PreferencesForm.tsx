@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useStoredItem } from "@/hooks/useStoredItem";
-import { isAnkiError } from "@/lib/anki/errors";
+import { describeAnkiError } from "@/lib/anki/errors";
 import { sendMessage } from "@/lib/messaging";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import {
@@ -48,11 +48,6 @@ const syncNoteTypePreference = async (noteTypeId: string) => {
   });
 };
 
-const describeError = (error: unknown) =>
-  isAnkiError(error) && error.kind === "unreachable"
-    ? "Could not connect to Anki. Is it running?"
-    : `Something went wrong: ${error instanceof Error ? error.message : String(error)}`;
-
 /** Every change is saved right away, as the popup closes when you click outside it. */
 export const PreferencesForm = () => {
   const decks = useStoredItem(cachedDecks);
@@ -68,7 +63,7 @@ export const PreferencesForm = () => {
       await action();
     } catch (error) {
       console.error("Could not update the preferences.", error);
-      setErrorMessage(describeError(error));
+      setErrorMessage(describeAnkiError(error));
     }
   };
 
@@ -85,7 +80,7 @@ export const PreferencesForm = () => {
   useEffect(() => {
     sendMessage("refreshAnkiCache").catch((error) => {
       console.warn("Could not refresh decks and note types.", error);
-      setErrorMessage(describeError(error));
+      setErrorMessage(describeAnkiError(error));
     });
   }, []);
 
