@@ -2,8 +2,8 @@ import { storage } from '#imports';
 
 import type { WordEntry } from '@/lib/naver';
 
-/** The part of a dictionary entry that a note field is filled from. */
-export type WordEntryKey = keyof WordEntry;
+/** What a note field is filled from: a part of the dictionary entry, or audio of its word. */
+export type WordEntryKey = keyof WordEntry | "audio";
 
 /** Which part of a dictionary entry fills one Anki field. */
 export interface AnkiFieldMapping {

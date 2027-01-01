@@ -1,9 +1,19 @@
 import type { WordEntry } from "@/lib/naver";
 import type { NoteTypePreference, WordEntryKey } from "@/lib/storage/preferences";
 
-/** One part of a dictionary entry as text, or "" if there is nothing to show. */
-const getWordEntryText = (entry: WordEntry, key: WordEntryKey | null): string =>
+/** The entry as it will be exported: with our own homonym index, and the tag that plays its audio. */
+type ExportEntry = WordEntry & { audio: string };
+
+/** One part of the entry as text, or "" if there is nothing to show. */
+const getWordEntryText = (entry: ExportEntry, key: WordEntryKey | null): string =>
   key === null ? "" : String(entry[key] ?? "");
+
+/** The name to save a word's audio as. Anki may change it if another file has the same name. */
+export const getAudioFilename = (word: string): string =>
+  `naver-${word.replace(/[^\p{L}\p{N}]+/gu, "-")}.mp3`;
+
+/** The text that makes Anki play a file. */
+export const toSoundTag = (filename: string): string => `[sound:${filename}]`;
 
 /** The Anki field that an entry's value goes in, if one is mapped to it. */
 export const findAnkiFieldName = (noteType: NoteTypePreference, key: WordEntryKey) =>
@@ -21,7 +31,7 @@ export const getNextHomonymIndex = (existing: string[]): number | null => {
 
 /** The plain text for each Anki field, keyed by field name. Edited text wins, even when it's "". */
 export const createDraftFields = (
-  entry: WordEntry,
+  entry: ExportEntry,
   noteType: NoteTypePreference,
   editedFields: Record<string, string>,
 ): Record<string, string> =>

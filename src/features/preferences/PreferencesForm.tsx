@@ -20,6 +20,7 @@ const WORD_ENTRY_LABELS: Record<WordEntryKey, string> = {
   homonymIndex: "Homonym index",
   english: "English",
   origin: "Origin",
+  audio: "Audio",
   link: "Link",
 };
 

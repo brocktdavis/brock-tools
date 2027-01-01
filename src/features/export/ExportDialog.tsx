@@ -17,9 +17,11 @@ import {
 import {
   createDraftFields,
   findAnkiFieldName,
+  getAudioFilename,
   getNextHomonymIndex,
   htmlToText,
   toAnkiFields,
+  toSoundTag,
 } from "./fieldMapping";
 import { useMatchingNotes } from "./useMatchingNotes";
 
@@ -87,8 +89,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
 
   const noteType = preferences?.noteTypesById[noteTypeId];
   const wordFieldName = noteType && findAnkiFieldName(noteType, "korean");
-  const word = wordFieldName && (editedFields[wordFieldName] ?? entry.korean);
-  const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, word);
+  const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, entry.korean);
 
   /** One value of a matching note, or "" if this note type has no field for it. */
   const getNoteText = (note: AnkiNote, key: WordEntryKey) => {
@@ -100,8 +101,9 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const homonymIndex = getNextHomonymIndex(
     matchingNotes.map((note) => getNoteText(note, "homonymIndex")),
   );
+  const audio = toSoundTag(getAudioFilename(entry.korean));
   const draftFields =
-    noteType && createDraftFields({ ...entry, homonymIndex }, noteType, editedFields);
+    noteType && createDraftFields({ ...entry, homonymIndex, audio }, noteType, editedFields);
 
   // When adding another note for a word, the one without an index becomes 1, unless 1 is taken
   const indexFieldName = noteType && findAnkiFieldName(noteType, "homonymIndex");
@@ -225,6 +227,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
                 {ankiFieldName}
                 <textarea
                   rows={1}
+                  readOnly={ankiFieldName === wordFieldName} // The matches, index and audio are for this word
                   disabled={locked}
                   value={text}
                   onChange={(e) => onFieldEdit(ankiFieldName, e.target.value)}
@@ -240,7 +243,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
             <ul>
               {matchingNotes.map((note) => (
                 <li key={note.id}>
-                  {word}<sup>{getNoteText(note, "homonymIndex")}</sup>{" "}
+                  {entry.korean}<sup>{getNoteText(note, "homonymIndex")}</sup>{" "}
                   {getNoteText(note, "english") || "(no English)"}
                   {getNoteText(note, "link") === entry.link && " (this entry)"}
                 </li>
