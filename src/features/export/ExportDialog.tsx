@@ -5,7 +5,7 @@ import { useStoredItem } from "@/hooks/useStoredItem";
 import { isAnkiError } from "@/lib/anki/errors";
 import type { AnkiNote } from "@/lib/anki/types";
 import { sendMessage } from "@/lib/messaging";
-import type { WordEntry } from "@/lib/naver";
+import { getSpeechUrl, type WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import {
   preferences as preferenceStore,
@@ -63,6 +63,11 @@ const describeError = (error: unknown) => {
   return `Could not create the note: ${error instanceof Error ? error.message : String(error)}`;
 };
 
+const describeAudioError = (error: unknown) =>
+  isAnkiError(error) && error.kind === "unreachable"
+    ? describeError(error)
+    : "The audio could not be added, so no note was created. Try again, or untick the audio to create it without.";
+
 /** The first of the given ids that still exists in Anki, or "" if none do. */
 const firstAvailable = (options: { id: string }[] | undefined, ...ids: (string | undefined)[]) =>
   ids.find((id) => options?.some((option) => option.id === id)) ?? "";
@@ -89,6 +94,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
 
   const noteType = preferences?.noteTypesById[noteTypeId];
   const wordFieldName = noteType && findAnkiFieldName(noteType, "korean");
+  const audioFieldName = noteType && findAnkiFieldName(noteType, "audio");
   const matchingNotes = useMatchingNotes(noteTypeId, wordFieldName, entry.korean);
 
   /** One value of a matching note, or "" if this note type has no field for it. */
@@ -101,7 +107,8 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const homonymIndex = getNextHomonymIndex(
     matchingNotes.map((note) => getNoteText(note, "homonymIndex")),
   );
-  const audio = toSoundTag(getAudioFilename(entry.korean));
+  const audioFilename = getAudioFilename(entry.korean);
+  const audio = toSoundTag(audioFilename);
   const draftFields =
     noteType && createDraftFields({ ...entry, homonymIndex, audio }, noteType, editedFields);
 
@@ -129,8 +136,22 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     if (locked || !draftFields) return;
     setSubmitState({ status: "submitting" });
 
+    const fields = toAnkiFields(draftFields);
+
+    // Done first, so a note is never created with its audio missing. The field is "" if unticked
+    if (audioFieldName && fields[audioFieldName]) {
+      try {
+        const url = getSpeechUrl(entry.korean);
+        const savedAs = await sendMessage("storeMedia", { filename: audioFilename, url });
+        fields[audioFieldName] = toSoundTag(savedAs); // Anki may have renamed it
+      } catch (error) {
+        console.error("Could not add the audio.", error);
+        setSubmitState({ status: "failed", message: describeAudioError(error) });
+        return;
+      }
+    }
+
     try {
-      const fields = toAnkiFields(draftFields);
       await sendMessage("createNote", { deckId, noteTypeId, fields, allowDuplicate });
     } catch (error) {
       if (isDuplicateError(error)) {
@@ -225,13 +246,25 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
             {Object.entries(draftFields).map(([ ankiFieldName, text ]) => (
               <label key={ankiFieldName}>
                 {ankiFieldName}
-                <textarea
-                  rows={1}
-                  readOnly={ankiFieldName === wordFieldName} // The matches, index and audio are for this word
-                  disabled={locked}
-                  value={text}
-                  onChange={(e) => onFieldEdit(ankiFieldName, e.target.value)}
-                />
+                {ankiFieldName === audioFieldName ? (
+                  <span>
+                    <input
+                      type="checkbox"
+                      disabled={locked}
+                      checked={text !== ""}
+                      onChange={(e) => onFieldEdit(ankiFieldName, e.target.checked ? audio : "")}
+                    />{" "}
+                    Include speech audio
+                  </span>
+                ) : (
+                  <textarea
+                    rows={1}
+                    readOnly={ankiFieldName === wordFieldName} // The matches, index and audio are for this word
+                    disabled={locked}
+                    value={text}
+                    onChange={(e) => onFieldEdit(ankiFieldName, e.target.value)}
+                  />
+                )}
               </label>
             ))}
           </div>

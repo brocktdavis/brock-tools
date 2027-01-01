@@ -65,3 +65,10 @@ export const getWordEntry = (doc: Document): WordEntry => ({
   origin: getOrigin(doc),
   link: doc.URL,
 });
+
+/** The URL of Naver's text-to-speech audio (an MP3) for a word. Works for any text. */
+export const getSpeechUrl = (word: string): string => {
+  const baseUrl = import.meta.env.WXT_AUDIO_API_BASE_URL;
+  if (!baseUrl) throw new Error("WXT_AUDIO_API_BASE_URL is not set");
+  return baseUrl + encodeURIComponent(word);
+};
