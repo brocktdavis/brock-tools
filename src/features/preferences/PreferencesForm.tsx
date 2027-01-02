@@ -13,6 +13,8 @@ import {
   type WordEntryKey,
 } from "@/lib/storage/preferences";
 
+import { AudioUrlField } from "./AudioUrlField";
+
 import "./PreferencesForm.css";
 
 const WORD_ENTRY_LABELS: Record<WordEntryKey, string> = {
@@ -165,6 +167,8 @@ export const PreferencesForm = () => {
           {savedNoteType ? "Reload fields from Anki" : "Load fields from Anki"}
         </button>
       )}
+
+      <AudioUrlField onSave={run} />
     </div>
   );
 };

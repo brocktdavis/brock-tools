@@ -4,7 +4,7 @@ A personal browser extension for studying Korean, built with [WXT](https://wxt.d
 
 It adds an **Export** button next to the headword on [Naver Korean Dictionary](https://korean.dict.naver.com) pages, which creates an Anki note for the word:
 
-- Fills each field of your note type from the entry: the Korean word, English, origin, link, homonym index or text-to-speech audio.
+- Fills each field of your note type from the entry: the Korean word, English, origin, link, homonym index, or audio from a URL you provide.
 - Lets you choose the deck and note type, and edit the other fields before saving. The Korean word itself can't be changed.
 - Shows notes you already have for the word, warns about duplicates, and numbers homonyms.
 - Can show the new note in Anki's Browse window afterwards.
@@ -19,15 +19,11 @@ Requires Node.js and [pnpm](https://pnpm.io).
    pnpm install
    ```
 
-2. Create a `.env` file in the project root. The word is appended directly to this URL to fetch its audio:
+2. Install the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on in Anki, and keep Anki running while you export. It needs a version with the `/api/v1` endpoint. Its default settings work: `webCorsOriginList` must include `http://localhost`, which also allows browser extensions.
 
-   ```sh
-   WXT_AUDIO_API_BASE_URL=<audio API base URL>
-   ```
+3. Start the extension (see below), then open its popup to choose a default deck and note type, and what fills each Anki field. Only note types set up this way can be used for export. If you change a note type's fields in Anki, click **Reload fields from Anki**.
 
-3. Install the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on in Anki, and keep Anki running while you export. It needs a version with the `/api/v1` endpoint. Its default settings work: `webCorsOriginList` must include `http://localhost`, which also allows browser extensions.
-
-4. Start the extension (see below), then open its popup to choose a default deck and note type, and what fills each Anki field. Only note types set up this way can be used for export. If you change a note type's fields in Anki, click **Reload fields from Anki**.
+4. Optional: to add audio to notes, set an **Audio base URL** in the popup and map a field to **Audio**. The word is added to the end of the URL, which must return an MP3. No audio service is included; use one whose terms allow it.
 
 ## Running
 

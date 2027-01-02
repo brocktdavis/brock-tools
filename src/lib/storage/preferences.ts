@@ -32,6 +32,12 @@ export const preferences = storage.defineItem<Preferences>("sync:preferences", {
   version: 1,
 });
 
+/** Chosen by the user; words are added to the end to get their audio. Empty means no audio. */
+export const audioBaseUrl = storage.defineItem<string>("local:audioBaseUrl", {
+  fallback: "",
+  version: 1,
+});
+
 /** Saves the given preferences and keeps the rest as they are. */
 export const updatePreferences = async (changes: Partial<Preferences>) => {
   await preferences.setValue({ ...(await preferences.getValue()), ...changes });

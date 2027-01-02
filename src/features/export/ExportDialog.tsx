@@ -5,9 +5,10 @@ import { useStoredItem } from "@/hooks/useStoredItem";
 import { describeAnkiError, isAnkiError } from "@/lib/anki/errors";
 import type { AnkiNote } from "@/lib/anki/types";
 import { sendMessage } from "@/lib/messaging";
-import { getSpeechUrl, type WordEntry } from "@/lib/naver";
+import type { WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import {
+  audioBaseUrl,
   preferences as preferenceStore,
   updatePreferences,
   type NoteTypePreference,
@@ -78,6 +79,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const decks = useStoredItem(cachedDecks);
   const allNoteTypes = useStoredItem(cachedNoteTypes);
   const preferences = useStoredItem(preferenceStore);
+  const audioBase = useStoredItem(audioBaseUrl);
   const noteTypes = allNoteTypes?.filter(({ id }) => isSetUp(preferences?.noteTypesById[id]));
 
   const [ chosenDeckId, setChosenDeckId ] = useState<string>();
@@ -106,7 +108,7 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     matchingNotes.map((note) => getNoteText(note, "homonymIndex")),
   );
   const audioFilename = getAudioFilename(entry.korean);
-  const audio = toSoundTag(audioFilename);
+  const audio = audioBase ? toSoundTag(audioFilename) : "";
   const draftFields =
     noteType && createDraftFields({ ...entry, homonymIndex, audio }, noteType, editedFields);
 
@@ -139,7 +141,8 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
     // Done first, so a note is never created with its audio missing. The field is "" if unticked
     if (audioFieldName && fields[audioFieldName]) {
       try {
-        const url = getSpeechUrl(entry.korean);
+        if (!audioBase) throw new Error("No audio base URL is set.");
+        const url = audioBase + encodeURIComponent(entry.korean);
         const savedAs = await sendMessage("storeMedia", { filename: audioFilename, url });
         fields[audioFieldName] = toSoundTag(savedAs); // Anki may have renamed it
       } catch (error) {
@@ -263,11 +266,11 @@ export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
                   <span>
                     <input
                       type="checkbox"
-                      disabled={locked}
+                      disabled={locked || !audioBase}
                       checked={text !== ""}
                       onChange={(e) => onFieldEdit(ankiFieldName, e.target.checked ? audio : "")}
                     />{" "}
-                    Include speech audio
+                    {audioBase ? "Include audio" : "No audio: set an audio base URL in the extension's popup"}
                   </span>
                 ) : (
                   <textarea
