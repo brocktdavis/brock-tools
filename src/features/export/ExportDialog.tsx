@@ -9,9 +9,9 @@ import type { WordEntry } from "@/lib/naver";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import {
   audioBaseUrl,
+  isSetUp,
   preferences as preferenceStore,
   updatePreferences,
-  type NoteTypePreference,
   type WordEntryKey,
 } from "@/lib/storage/preferences";
 
@@ -70,10 +70,6 @@ const describeAudioError = (error: unknown) =>
 /** The first of the given ids that still exists in Anki, or "" if none do. */
 const firstAvailable = (options: { id: string }[] | undefined, ...ids: (string | undefined)[]) =>
   ids.find((id) => options?.some((option) => option.id === id)) ?? "";
-
-/** Picking a note type in the popup saves it with every field empty, which isn't worth exporting. */
-const isSetUp = (noteType: NoteTypePreference | undefined) =>
-  noteType?.fieldMappings.some(({ entryKey }) => entryKey !== null) ?? false;
 
 export const ExportDialog = ({ entry, onClose }: ExportDialogProps) => {
   const decks = useStoredItem(cachedDecks);

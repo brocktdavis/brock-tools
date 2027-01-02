@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "packageManager": "pnpm@12.18.0",
   "private": true,
-  "description": "Helper browser tools for myself",
+  "description": "Create Anki notes from Korean words on Naver Dictionary. Unofficial. Requires Anki and the AnkiConnect add-on.",
   "type": "module",
   "scripts": {
     "dev": "wxt",

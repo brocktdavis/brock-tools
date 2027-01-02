@@ -1,6 +1,6 @@
-# Brock Tools
+# Anki Exporter for Naver Dictionary
 
-A personal browser extension for studying Korean, built with [WXT](https://wxt.dev) and React.
+An unofficial browser extension for studying Korean, built with [WXT](https://wxt.dev) and React.
 
 It adds an **Export** button next to the headword on [Naver Korean Dictionary](https://korean.dict.naver.com) pages, which creates an Anki note for the word:
 
@@ -62,3 +62,7 @@ If you changed code while the browser was closed, restart `pnpm dev` instead of 
 For a production build, run `pnpm build` and load `.output/chrome-mv3` as an unpacked extension from `chrome://extensions` (with Developer mode on).
 
 Other scripts: `pnpm compile` type-checks, and `pnpm zip` packages the extension. `build` and `zip` also have `:firefox` variants.
+
+## Privacy
+
+See the [privacy policy](PRIVACY.md). This extension is not affiliated with Naver or Anki.

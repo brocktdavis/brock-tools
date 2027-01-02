@@ -5,7 +5,7 @@ import './App.css';
 function App() {
   return (
     <>
-      <h1>Brock Tools</h1>
+      <h1>Anki Exporter for Naver Dictionary</h1>
       <PreferencesForm />
     </>
   );

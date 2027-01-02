@@ -5,6 +5,7 @@ import { describeAnkiError } from "@/lib/anki/errors";
 import { sendMessage } from "@/lib/messaging";
 import { cachedDecks, cachedNoteTypes } from "@/lib/storage/ankiCache";
 import {
+  isSetUp,
   preferences as preferenceStore,
   saveNoteTypePreference,
   updatePreferences,
@@ -92,6 +93,7 @@ export const PreferencesForm = () => {
   const deckId = decks.find((deck) => deck.id === preferences.defaultDeckId)?.id ?? "";
   const noteTypeId = noteTypes.find(({ id }) => id === preferences.defaultNoteTypeId)?.id ?? "";
   const savedNoteType = preferences.noteTypesById[noteTypeId];
+  const nothingSetUp = !Object.values(preferences.noteTypesById).some(isSetUp);
 
   const onNoteTypeChange = (id: string) =>
     run(async () => {
@@ -113,6 +115,30 @@ export const PreferencesForm = () => {
 
   return (
     <div className="preferences-form">
+      {nothingSetUp && (
+        <section className="preferences-intro">
+          <h2>Getting started</h2>
+          <ol>
+            <li>
+              Install the{" "}
+              <a href="https://ankiweb.net/shared/info/2055492159" target="_blank" rel="noreferrer">
+                AnkiConnect add-on
+              </a>{" "}
+              in Anki, then restart Anki and keep it open.
+            </li>
+            <li>Reopen this popup and choose a deck and note type below.</li>
+            <li>Choose what fills each Anki field. Use Korean for the word itself.</li>
+            <li>
+              Open a word on{" "}
+              <a href="https://korean.dict.naver.com" target="_blank" rel="noreferrer">
+                Naver Korean Dictionary
+              </a>{" "}
+              and click Export next to it.
+            </li>
+          </ol>
+        </section>
+      )}
+
       <label>
         Default deck
         <select

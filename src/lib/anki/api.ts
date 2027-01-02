@@ -43,8 +43,7 @@ export async function searchAll(method: "notes.search" | "cards.search", query: 
 }
 
 export async function getDecks() {
-  const result =  await call<AnkiDeck[]>("decks.list");
-  return result.filter(deck => deck.id !== "1");
+  return await call<AnkiDeck[]>("decks.list");
 }
 
 export async function getNoteTypes() {

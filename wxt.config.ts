@@ -6,6 +6,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
   manifest: {
+    name: 'Anki Exporter for Naver Dictionary',
     permissions: ['storage'],
     host_permissions: ['http://127.0.0.1/*'],
   },

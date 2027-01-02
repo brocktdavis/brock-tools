@@ -27,6 +27,10 @@ export interface Preferences {
   noteTypesById: Record<string, NoteTypePreference>;
 }
 
+/** Picking a note type in the popup saves it with every field empty, which isn't worth exporting. */
+export const isSetUp = (noteType: NoteTypePreference | undefined) =>
+  noteType?.fieldMappings.some(({ entryKey }) => entryKey !== null) ?? false;
+
 export const preferences = storage.defineItem<Preferences>("sync:preferences", {
   fallback: { defaultDeckId: "", defaultNoteTypeId: "", noteTypesById: {} },
   version: 1,
